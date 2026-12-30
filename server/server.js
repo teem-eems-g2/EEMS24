@@ -4,7 +4,6 @@ const dotenv = require("dotenv");
 const connectDB = require("./config/db");
 
 dotenv.config();
-connectDB();
 
 const app = express();
 app.use(cors({
@@ -19,5 +18,23 @@ app.use("/api/exams", require("./routes/examRoutes"));
 app.use("/api/questions", require("./routes/questionRoutes"));
 app.use("/api/attempts", require("./routes/attemptRoutes"));
 
+// Return JSON instead of Express's default HTML error pages
+app.use((err, req, res, next) => {
+  console.error("Unhandled server error:", err);
+  if (res.headersSent) {
+    return next(err);
+  }
+  const status = err.status || err.statusCode || 500;
+  res.status(status).json({
+    message: status < 500 ? err.message : "Server error",
+  });
+});
+
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+
+const startServer = async () => {
+  await connectDB();
+  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+};
+
+startServer();

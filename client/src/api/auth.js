@@ -1,3 +1,15 @@
+async function parseJsonSafely(res) {
+  const contentType = res.headers.get("content-type") || "";
+  if (!contentType.includes("application/json")) {
+    return null;
+  }
+  try {
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
 export async function login({ email, password, role }) {
   try {
     const res = await fetch("https://eems-ozff.onrender.com/api/auth/login", {
@@ -6,8 +18,8 @@ export async function login({ email, password, role }) {
       body: JSON.stringify({ email, password, role }),
     });
 
-    const data = await res.json();
-    if (res.ok) {
+    const data = await parseJsonSafely(res);
+    if (res.ok && data?.token) {
       localStorage.setItem("token", data.token);
       alert("Logged in successfully!");
 
@@ -18,11 +30,11 @@ export async function login({ email, password, role }) {
         window.location.href = "/teacher/exams";
       }
     } else {
-      alert(data.message || "Login failed");
+      alert(data?.message || `Login failed (HTTP ${res.status})`);
     }
   } catch (err) {
     console.error("Login error:", err);
-    alert("Server error");
+    alert("Unable to reach the server. Please try again later.");
   }
 }
 
@@ -63,17 +75,17 @@ export async function register(userData) {
       body: JSON.stringify(userData),
     });
 
-    const result = await res.json();
+    const result = await parseJsonSafely(res);
 
     if (res.ok) {
       alert("Registration successful! Please log in.");
       import("../pages/Login.js").then((module) => module.renderLogin());
     } else {
-      alert(result.message || "Registration failed");
+      alert(result?.message || `Registration failed (HTTP ${res.status})`);
     }
   } catch (err) {
     console.error("Registration error:", err);
-    alert("Server error");
+    alert("Unable to reach the server. Please try again later.");
   }
 }
 

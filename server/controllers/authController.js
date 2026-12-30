@@ -13,7 +13,7 @@ exports.registerUser = async (req, res) => {
     gender,
     institution,
     fieldOfStudy,
-  } = req.body;
+  } = req.body || {};
 
   // Updated input validation for all required fields
   if (
@@ -66,13 +66,19 @@ exports.registerUser = async (req, res) => {
 
     return res.status(201).json({ message: "User registered successfully" });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(400).json({ message: "User already exists" });
+    }
+    if (error.name === "ValidationError" || error.name === "CastError") {
+      return res.status(400).json({ message: error.message });
+    }
     console.error("Register Error:", error);
     return res.status(500).json({ message: "Server error" });
   }
 };
 
 exports.loginUser = async (req, res) => {
-  const { email, password, role } = req.body;
+  const { email, password, role } = req.body || {};
 
   // Validate input
   if (!email || !password || !role) {
@@ -90,6 +96,11 @@ exports.loginUser = async (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch)
       return res.status(400).json({ message: "Invalid credentials" });
+
+    if (!process.env.JWT_SECRET) {
+      console.error("Login Error: JWT_SECRET environment variable is not set");
+      return res.status(500).json({ message: "Server configuration error" });
+    }
 
     const token = jwt.sign(
       { id: user._id, userType: user.userType },
